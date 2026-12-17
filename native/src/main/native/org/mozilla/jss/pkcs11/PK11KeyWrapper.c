@@ -311,7 +311,8 @@ JNIEXPORT jobject JNICALL
 Java_org_mozilla_jss_pkcs11_PK11KeyWrapper_nativeUnwrapPrivWithSym
     (JNIEnv *env, jclass clazz, jobject tokenObj, jobject unwrapperObj,
         jbyteArray wrappedBA, jobject wrapAlgObj, jobject typeAlgObj,
-        jbyteArray publicValueBA, jbyteArray ivBA, jboolean temporary)
+        jbyteArray publicValueBA, jbyteArray ivBA, jboolean temporary,
+        jboolean extractable)
 {
     PK11SlotInfo *slot;
     PK11SymKey *unwrappingKey;
@@ -454,6 +455,11 @@ Java_org_mozilla_jss_pkcs11_PK11KeyWrapper_nativeUnwrapPrivWithSym
         isExtractable = PR_FALSE;
     } else if ( isLunasa) {
         isSensitive = PR_FALSE;
+        isExtractable = PR_TRUE;
+    }
+
+    /* an explicit request from the caller applies to every token */
+    if( extractable ) {
         isExtractable = PR_TRUE;
     }
 

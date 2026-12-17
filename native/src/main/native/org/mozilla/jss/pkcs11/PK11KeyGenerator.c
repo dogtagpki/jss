@@ -31,7 +31,7 @@
 JNIEXPORT jobject JNICALL
 Java_org_mozilla_jss_pkcs11_PK11KeyGenerator_generateNormal
     (JNIEnv *env, jclass clazz, jobject token, jobject alg, jint strength,
-    jint opFlags, jboolean temporary, jint sensitive)
+    jint opFlags, jboolean temporary, jint sensitive, jint extractable)
 {
     PK11SlotInfo *slot=NULL;
     PK11SymKey *skey=NULL;
@@ -58,6 +58,12 @@ Java_org_mozilla_jss_pkcs11_PK11KeyGenerator_generateNormal
         attrFlags |= PK11_ATTR_SENSITIVE;
     } else if(sensitive==0) {
         attrFlags |= PK11_ATTR_INSENSITIVE;
+    }
+
+    if(extractable==1) {
+        attrFlags |= PK11_ATTR_EXTRACTABLE;
+    } else if(extractable==0) {
+        attrFlags |= PK11_ATTR_UNEXTRACTABLE;
     }
 
     /* generate the key */

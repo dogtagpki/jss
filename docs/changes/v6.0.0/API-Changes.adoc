@@ -1,0 +1,19 @@
+= API Changes =
+
+== Requesting extractable keys ==
+
+Strict PKCS #11 tokens, such as Kryoptic, create a key with only the
+attributes its template asks for. A key that will later be wrapped must
+therefore be requested as extractable. Two methods are added so that a caller
+can make the request explicitly:
+
+* `org.mozilla.jss.crypto.KeyGenerator.extractableKeys(boolean)` asks for
+  generated symmetric keys to be extractable or unextractable. If it is not
+  called, the token decides, as before.
+* `org.mozilla.jss.crypto.KeyWrapper.unwrapTemporaryPrivate(byte[],
+  PrivateKey.Type, PublicKey, boolean)` unwraps a temporary private key and,
+  when the last argument is `true`, asks for it to be extractable. The key
+  stays sensitive.
+
+Both are default interface methods. Existing implementations of these
+interfaces keep working, and existing callers see no change in behavior.

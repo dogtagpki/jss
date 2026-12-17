@@ -53,6 +53,18 @@ public interface KeyGenerator {
     public void sensitiveKeys(boolean sensitive);
 
     /**
+     * Tells the generator to generate extractable or unextractable keys.
+     * An extractable key can be wrapped off the token by another key
+     * (CKA_EXTRACTABLE).  If this method is not called, the default is
+     * token dependent: strict PKCS #11 tokens generate unextractable keys.
+     * @param extractable True to generate extractable keys.
+     */
+    public default void extractableKeys(boolean extractable) {
+        throw new UnsupportedOperationException(
+            "extractableKeys is not supported by this key generator");
+    }
+
+    /**
      * Generates a symmetric key.
      * @return Symmetric key.
      * @throws IllegalStateException If key generation failed.

@@ -957,6 +957,7 @@ JSS_ExportEncryptedPrivKeyInfoV2(
     CK_MECHANISM_TYPE pbeMechType;
     CK_MECHANISM_TYPE cryptoMechType;
     CK_MECHANISM cryptoMech;
+    PRBool keyDerivedInternally = PR_FALSE;
 
     if (!pwitem || !pk) {
         PORT_SetError(SEC_ERROR_INVALID_ARGS);
@@ -998,6 +999,22 @@ JSS_ExportEncryptedPrivKeyInfoV2(
 
     key = PK11_PBEKeyGen(slot, algid, pwitem, PR_FALSE, pwArg);
     if (key == NULL) {
+        /* Some tokens advertise the PBE mechanism but reject the key
+         * template NSS sends (for example, strict PKCS #11 v3 tokens that
+         * require CKA_CLASS). The PBE key is derived from a password the
+         * caller already holds, so nothing is lost by deriving it in the
+         * internal slot. It is moved to the private key's slot below, and
+         * the private key is still wrapped there. */
+        PK11SlotInfo *internalSlot = PK11_GetInternalSlot();
+        if (internalSlot != NULL && internalSlot != slot) {
+            key = PK11_PBEKeyGen(internalSlot, algid, pwitem, PR_FALSE, pwArg);
+            keyDerivedInternally = (key != NULL) ? PR_TRUE : PR_FALSE;
+        }
+        if (internalSlot != NULL) {
+            PK11_FreeSlot(internalSlot);
+        }
+    }
+    if (key == NULL) {
         rv = SECFailure;
         goto loser;
     }
@@ -1016,8 +1033,24 @@ JSS_ExportEncryptedPrivKeyInfoV2(
 
     /* If the key isn't in the private key slot, move it */
     if (PK11_GetSlotFromKey(key) != pk->pkcs11Slot) {
-        PK11SymKey *newkey = PK11_MoveSymKey(pk->pkcs11Slot,
-                                             CKA_WRAP, 0, PR_FALSE, key);
+        PK11SymKey *newkey = NULL;
+
+        /* PK11_MoveSymKey would import an internally derived key as the
+         * generic secret its PBE mechanism implies, and strict tokens will
+         * not wrap with a generic secret. Import it as a key of the
+         * cipher's own type instead. */
+        if (keyDerivedInternally && PK11_ExtractKeyValue(key) == SECSuccess) {
+            SECItem *keyData = PK11_GetKeyData(key);
+            if (keyData != NULL) {
+                newkey = PK11_ImportSymKey(pk->pkcs11Slot, cryptoMechType,
+                                           PK11_OriginUnwrap, CKA_WRAP,
+                                           keyData, pwArg);
+            }
+        }
+        if (newkey == NULL) {
+            newkey = PK11_MoveSymKey(pk->pkcs11Slot,
+                                     CKA_WRAP, 0, PR_FALSE, key);
+        }
 	/* We expect the PK11_MoveSymKey to fail in fips mode,
 	 * thus the need for further intervention with JSS_KeyExchange
 	 */

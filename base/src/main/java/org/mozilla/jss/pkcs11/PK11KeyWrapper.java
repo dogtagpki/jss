@@ -403,7 +403,7 @@ public final class PK11KeyWrapper implements KeyWrapper {
     unwrapPrivate(byte[] wrapped, PrivateKey.Type type, PublicKey publicKey)
         throws TokenException, InvalidKeyException, IllegalStateException
     {
-        return baseUnwrapPrivate(wrapped, type, publicKey, false);
+        return baseUnwrapPrivate(wrapped, type, publicKey, false, false);
     }
 
     /**
@@ -418,12 +418,21 @@ public final class PK11KeyWrapper implements KeyWrapper {
         PublicKey publicKey)
         throws TokenException, InvalidKeyException, IllegalStateException
     {
-        return baseUnwrapPrivate(wrapped, type, publicKey, true);
+        return baseUnwrapPrivate(wrapped, type, publicKey, true, false);
+    }
+
+    @Override
+    public PrivateKey
+    unwrapTemporaryPrivate(byte[] wrapped, PrivateKey.Type type,
+        PublicKey publicKey, boolean extractable)
+        throws TokenException, InvalidKeyException, IllegalStateException
+    {
+        return baseUnwrapPrivate(wrapped, type, publicKey, true, extractable);
     }
 
     private PrivateKey
     baseUnwrapPrivate(byte[] wrapped, PrivateKey.Type type,
-            PublicKey publicKey, boolean temporary)
+            PublicKey publicKey, boolean temporary, boolean extractable)
         throws TokenException, InvalidKeyException, IllegalStateException
     {
         if( state != UNWRAP ) {
@@ -447,7 +456,7 @@ public final class PK11KeyWrapper implements KeyWrapper {
             assert(pubKey==null && privKey==null);
             PrivateKey importedKey = nativeUnwrapPrivWithSym(
                 token, symKey, wrapped, algorithm, algFromType(type),
-                publicValue, IV, temporary);
+                publicValue, IV, temporary, extractable);
 
             if (!temporary
                     && publicKey instanceof org.mozilla.jss.pkcs11.PK11PubKey) {
@@ -730,7 +739,8 @@ public final class PK11KeyWrapper implements KeyWrapper {
     private static native PrivateKey
     nativeUnwrapPrivWithSym(PK11Token token, SymmetricKey unwrappingKey,
         byte[] wrappedKey, KeyWrapAlgorithm alg, Algorithm type,
-        byte[] publicValue, byte[] IV, boolean temporary)
+        byte[] publicValue, byte[] IV, boolean temporary,
+        boolean extractable)
             throws TokenException;
 
     /**
