@@ -76,6 +76,25 @@ public interface KeyWrapper {
         throws TokenException, InvalidKeyException, IllegalStateException;
 
     /**
+     * Unwraps a private key, creating a temporary private key object, and
+     * says whether that key must be extractable (CKA_EXTRACTABLE), that is,
+     * whether it can itself be wrapped off the token afterwards.
+     *
+     * @param extractable True to request an extractable key. False leaves
+     *  the choice to the token, as the three-argument method does: strict
+     *  PKCS #11 tokens then create an unextractable key.
+     */
+    public default PrivateKey unwrapTemporaryPrivate(byte[] wrapped,
+        PrivateKey.Type type, PublicKey publicKey, boolean extractable)
+        throws TokenException, InvalidKeyException, IllegalStateException {
+        if (extractable) {
+            throw new UnsupportedOperationException(
+                "extractable unwrapping is not supported by this key wrapper");
+        }
+        return unwrapTemporaryPrivate(wrapped, type, publicKey);
+    }
+
+    /**
      * @param keyLength The expected length of the key in bytes.  This is 
      *   only used for variable-length keys (RC4) and non-padding
      *   algorithms. Otherwise, it can be set to anything(like 0).

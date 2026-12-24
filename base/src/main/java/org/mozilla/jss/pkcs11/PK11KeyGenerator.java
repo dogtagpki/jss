@@ -49,6 +49,12 @@ public final class PK11KeyGenerator implements KeyGenerator {
     // -1: unspecified (token dependent)
     private int sensitiveKeyMode = -1;
 
+    // Whether the key will be extractable or unextractable
+    //  1: extractable
+    //  0: unextractable
+    // -1: unspecified (token dependent)
+    private int extractableKeyMode = -1;
+
     // Used to convert Java Password into a byte[].
     private KeyGenerator.CharToByteConverter charToByte;
 
@@ -157,6 +163,12 @@ public final class PK11KeyGenerator implements KeyGenerator {
         this.sensitiveKeyMode = sensitive ? 1 : 0;
     }
 
+    @Override
+    public void extractableKeys(boolean extractable)
+    {
+        this.extractableKeyMode = extractable ? 1 : 0;
+    }
+
     /**
      * Generates the key. This is the public interface, the actual
      * work is done by native methods.
@@ -217,7 +229,8 @@ public final class PK11KeyGenerator implements KeyGenerator {
                     strength,
                     (int) opFlags,
                     temporaryKeyMode,
-                    sensitiveKeyMode);
+                    sensitiveKeyMode,
+                    extractableKeyMode);
         }
     }
 
@@ -320,7 +333,7 @@ public final class PK11KeyGenerator implements KeyGenerator {
      */
     private static native SymmetricKey
     generateNormal(PK11Token token, KeyGenAlgorithm algorithm, int strength,
-        int opFlags, boolean temporary, int sensitive)
+        int opFlags, boolean temporary, int sensitive, int extractable)
         throws TokenException;
 
     /**

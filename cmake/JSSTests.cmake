@@ -230,6 +230,11 @@ macro(jss_tests)
             DEPENDS "Setup_DBs"
         )
     endif()
+    jss_test_java(
+        NAME "ExtractableKeys"
+        COMMAND "org.mozilla.jss.tests.ExtractableKeys" "${RESULTS_NSSDB_OUTPUT_DIR}" "${PASSWORD_FILE}"
+        DEPENDS "Setup_DBs"
+    )
     if(HAVE_NSS_OAEP)
         jss_test_java(
             NAME "JSS-KeyWrapping"
